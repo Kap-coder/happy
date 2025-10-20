@@ -1,0 +1,574 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Joyeux Anniversaire Programmeur!</title>
+    <!-- Bibliothèques CDN -->
+    <script src="https://cdn.jsdelivr.net/npm/typed.js@2.0.12"></script>
+    <script src="https://cdn.jsdelivr.net/npm/canvas-confetti@1.6.0/dist/confetti.browser.min.js"></script>
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/gsap/3.12.2/gsap.min.js"></script>
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
+    <style>
+        /* RESET ET STYLES DE BASE */
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+            font-family: 'Courier New', monospace;
+        }
+
+        body {
+            background-color: #0a0a0a;
+            color: #00ff00;
+            overflow-x: hidden;
+            min-height: 100vh;
+            display: flex;
+            flex-direction: column;
+            justify-content: center;
+            align-items: center;
+            padding: 20px;
+            position: relative;
+        }
+
+        /* CANVAS POUR ANIMATION DE FOND */
+        #matrix-bg {
+            position: fixed;
+            top: 0;
+            left: 0;
+            width: 100%;
+            height: 100%;
+            z-index: -1;
+            opacity: 0.3;
+        }
+
+        /* CONTENEUR PRINCIPAL */
+        .container {
+            max-width: 800px;
+            width: 100%;
+            text-align: center;
+            padding: 20px;
+            background-color: rgba(0, 20, 0, 0.7);
+            border: 1px solid #00ff00;
+            border-radius: 10px;
+            box-shadow: 0 0 20px rgba(0, 255, 0, 0.5);
+            position: relative;
+            overflow: hidden;
+        }
+
+        /* EFFET DE SCANLINE */
+        .container::before {
+            content: '';
+            position: absolute;
+            top: 0;
+            left: 0;
+            width: 100%;
+            height: 100%;
+            background: linear-gradient(to bottom, transparent 50%, rgba(0, 255, 0, 0.03) 50%);
+            background-size: 100% 4px;
+            pointer-events: none;
+            z-index: 1;
+        }
+
+        /* TITRE PRINCIPAL */
+        .main-title {
+            font-size: 2.5rem;
+            margin-bottom: 30px;
+            text-shadow: 0 0 10px #00ff00;
+            animation: pulse 2s infinite;
+        }
+
+        /* TERMINAL */
+        .terminal {
+            background-color: rgba(0, 10, 0, 0.8);
+            border: 1px solid #00ff00;
+            border-radius: 5px;
+            padding: 20px;
+            margin: 20px 0;
+            text-align: left;
+            min-height: 150px;
+            position: relative;
+        }
+
+        .terminal::before {
+            content: 'TERMINAL';
+            position: absolute;
+            top: -12px;
+            left: 10px;
+            background-color: #0a0a0a;
+            padding: 0 10px;
+            font-size: 0.8rem;
+            color: #00ff00;
+        }
+
+        .terminal-text {
+            font-size: 1.1rem;
+            line-height: 1.5;
+        }
+
+        .typed-cursor {
+            color: #00ff00;
+            animation: blink 1s infinite;
+        }
+
+        /* MESSAGES */
+        .message-container {
+            min-height: 200px;
+            display: flex;
+            flex-direction: column;
+            justify-content: center;
+            align-items: center;
+            margin: 30px 0;
+            padding: 20px;
+            border: 1px dashed #00ff00;
+            border-radius: 5px;
+            position: relative;
+        }
+
+        .message {
+            font-size: 1.3rem;
+            line-height: 1.6;
+            opacity: 0;
+            transform: translateY(20px);
+            transition: all 0.5s ease;
+        }
+
+        .message.active {
+            opacity: 1;
+            transform: translateY(0);
+        }
+
+        /* BOUTON - CACHÉ INITIALEMENT */
+        .btn {
+            background-color: transparent;
+            color: #00ff00;
+            border: 2px solid #00ff00;
+            padding: 12px 30px;
+            font-size: 1.2rem;
+            cursor: pointer;
+            margin-top: 20px;
+            border-radius: 5px;
+            transition: all 0.3s ease;
+            position: relative;
+            overflow: hidden;
+            z-index: 1;
+            opacity: 0;
+            transform: translateY(20px);
+            pointer-events: none;
+        }
+
+        .btn.visible {
+            opacity: 1;
+            transform: translateY(0);
+            pointer-events: all;
+        }
+
+        .btn:hover {
+            background-color: #00ff00;
+            color: #0a0a0a;
+            box-shadow: 0 0 15px #00ff00;
+        }
+
+        .btn:active {
+            transform: scale(0.98);
+        }
+
+        .btn::before {
+            content: '';
+            position: absolute;
+            top: 0;
+            left: -100%;
+            width: 100%;
+            height: 100%;
+            background: linear-gradient(90deg, transparent, rgba(0, 255, 0, 0.4), transparent);
+            transition: left 0.5s;
+            z-index: -1;
+        }
+
+        .btn:hover::before {
+            left: 100%;
+        }
+
+        /* COMPTEUR */
+        .counter {
+            margin-top: 15px;
+            font-size: 0.9rem;
+            color: #00aa00;
+            opacity: 0;
+            transform: translateY(10px);
+            transition: all 0.5s ease;
+        }
+
+        .counter.visible {
+            opacity: 1;
+            transform: translateY(0);
+        }
+
+        /* ANIMATIONS */
+        @keyframes pulse {
+            0% { text-shadow: 0 0 10px #00ff00; }
+            50% { text-shadow: 0 0 20px #00ff00, 0 0 30px #00ff00; }
+            100% { text-shadow: 0 0 10px #00ff00; }
+        }
+
+        @keyframes blink {
+            0%, 100% { opacity: 1; }
+            50% { opacity: 0; }
+        }
+
+        @keyframes float {
+            0%, 100% { transform: translateY(0); }
+            50% { transform: translateY(-10px); }
+        }
+
+        /* GÂTEAU FLOTTANT */
+        .floating-cake {
+            font-size: 3rem;
+            margin: 20px 0;
+            animation: float 3s ease-in-out infinite;
+            filter: drop-shadow(0 0 10px #ff9900);
+        }
+
+        /* ----- Cake 3D display and animations ----- */
+        .display-cake-wrapper {
+            width: 220px;
+            margin: 0 auto 10px;
+            perspective: 1000px;
+        }
+
+        .cake-3d {
+            position: relative;
+            width: 200px;
+            height: 150px;
+            margin-bottom: 10px;
+            transform-style: preserve-3d;
+            transform-origin: 50% 50%;
+            will-change: transform;
+        }
+
+        .display-cake {
+            animation: cakeBob 6s ease-in-out infinite, rotateCake 12s linear infinite;
+        }
+
+        @keyframes cakeBob {
+            0% { transform: translateY(0) rotateX(10deg) rotateY(0deg); }
+            50% { transform: translateY(-8px) rotateX(12deg) rotateY(6deg); }
+            100% { transform: translateY(0) rotateX(10deg) rotateY(0deg); }
+        }
+
+        .cake-base { background: linear-gradient(45deg, #8B4513, #D2691E, #8B4513); box-shadow: 0 10px 22px rgba(0,0,0,0.6); }
+        .cake-middle { background: linear-gradient(45deg, #FFD700, #FFEC8B, #FFD700); box-shadow: 0 8px 18px rgba(0,0,0,0.45); }
+        .cake-top { background: linear-gradient(45deg, #FF69B4, #FFB6C1, #FF69B4); box-shadow: 0 6px 14px rgba(0,0,0,0.35); }
+
+        /* Icing (glaçage) and sprinkles pseudo elements are added via JS for more control */
+        .sprinkle {
+            position: absolute;
+            width: 6px;
+            height: 6px;
+            border-radius: 2px;
+            box-shadow: 0 1px 0 rgba(0,0,0,0.25);
+            opacity: 0.95;
+            transform-origin: center;
+            animation: sprinkleFloat 2.5s linear infinite;
+        }
+
+        @keyframes sprinkleFloat {
+            0% { transform: translateY(0) rotate(0deg); opacity: 1; }
+            100% { transform: translateY(-18px) rotate(360deg); opacity: 0.6; }
+        }
+
+        /* SVG cake styles */
+        #displayCake { display: block; margin: 0 auto 10px; cursor: pointer; }
+        #icing { filter: drop-shadow(0 2px 4px rgba(0,0,0,0.25)); }
+        #flame path { transform-origin: center; }
+
+        /* flame flicker animation */
+        @keyframes flameFlicker {
+            0% { transform: scale(1) translateY(0); opacity: 1; }
+            50% { transform: scale(1.06) translateY(-1px); opacity: 0.9; }
+            100% { transform: scale(1) translateY(0); opacity: 1; }
+        }
+
+        /* mobile adjustments */
+        @media (max-width: 480px) {
+            #displayCake { width: 160px; height: 130px; }
+        }
+
+        /* INDICATEUR DE CHARGEMENT */
+        .loading-indicator {
+            color: #00aa00;
+            font-size: 0.9rem;
+            margin-top: 10px;
+            opacity: 0.7;
+        }
+
+        /* RESPONSIVE */
+        @media (max-width: 768px) {
+            .main-title {
+                font-size: 1.8rem;
+            }
+            
+            .terminal-text {
+                font-size: 1rem;
+            }
+            
+            .message {
+                font-size: 1.1rem;
+            }
+            
+            .btn {
+                padding: 10px 25px;
+                font-size: 1rem;
+            }
+        }
+
+        @media (max-width: 480px) {
+            .main-title {
+                font-size: 1.5rem;
+            }
+            
+            .terminal {
+                padding: 15px;
+            }
+            
+            .message-container {
+                min-height: 150px;
+            }
+        }
+    </style>
+</head>
+<body>
+    <!-- CANVAS POUR MATRIX BACKGROUND -->
+    <canvas id="matrix-bg"></canvas>
+    
+    <div class="container" id="mainContainer">
+        <div class="floating-cake">🎂</div>
+        <h1 class="main-title">🎉 Joyeux Anniversaire, dev ange Kapel ! 🎉</h1>
+        
+        <div class="terminal">
+            <div class="terminal-text" id="typed-text"></div>
+        </div>
+        
+        <div class="loading-indicator" id="loading-indicator">Chargement des messages...</div>
+        
+        <div class="message-container">
+            <div class="message active" id="current-message">
+                Initialisation du système de messages...
+            </div>
+        </div>
+        
+        <button class="btn" id="next-btn">Voir le message suivant</button>
+        <div class="counter" id="counter">Message 0/8</div>
+    </div>
+
+    <script>
+        // MESSAGES D'ANNIVERSAIRE
+        const messages = [
+            "🎉 Joyeux anniversaire ! Que cette nouvelle année de vie soit remplie de code propre et de bugs faciles à résoudre !",
+            "🧠 Ton cerveau est comme un super ordinateur, et aujourd'hui, on fête sa dernière mise à jour ! Bon anniversaire !",
+            "💻 En ce jour spécial, je te souhaite une vie sans bug, une RAM infinie et un disque dur plein de souvenirs heureux !",
+            "🚀 Que ton année soit aussi rapide qu'un SSD, aussi fiable qu'un serveur Linux et aussi innovante que la dernière version de ton framework préféré !",
+            "🎂 Comme un bon commit, ton anniversaire mérite d'être célébré ! Profite de ta journée, super dev !",
+            "⚡ Puisses-tu compiler tes rêves avec succès et déployer le meilleur de toi-même cette année ! Bon anniversaire !",
+            "🌟 Ton code inspire, ton esprit innovant impressionne, et ton amitié est un trésor. Excellente année de plus !",
+            "🎊 Mission accomplie : Une autre année compilée avec succès ! 🧠💻"
+        ];
+
+        // VARIABLES GLOBALES
+        let typedInstance;
+        let consoleFinished = false;
+
+        // INITIALISATION
+        document.addEventListener('DOMContentLoaded', function() {
+            // Initialiser l'animation Matrix
+            initMatrix();
+            
+            // Lancer les confettis initiaux
+            launchConfetti();
+            
+            // Initialiser l'effet de texte tapé
+            initTypedEffect();
+            
+            // Animation d'entrée des éléments
+            gsap.from('.container', {duration: 1, y: 50, opacity: 0, ease: "power2.out"});
+        });
+
+        // ANIMATION MATRIX EN ARRIÈRE-PLAN
+        function initMatrix() {
+            const canvas = document.getElementById('matrix-bg');
+            const ctx = canvas.getContext('2d');
+            
+            // Ajuster la taille du canvas
+            canvas.width = window.innerWidth;
+            canvas.height = window.innerHeight;
+            
+            // Caractères pour l'effet Matrix
+            const chars = "01010101010101010101";
+            const charArray = chars.split('');
+            const fontSize = 14;
+            const columns = canvas.width / fontSize;
+            const drops = [];
+            
+            // Initialiser les positions des gouttes
+            for (let i = 0; i < columns; i++) {
+                drops[i] = 1;
+            }
+            
+            // Fonction de dessin
+            function draw() {
+                // Fond semi-transparent pour l'effet de traînée
+                ctx.fillStyle = 'rgba(0, 0, 0, 0.04)';
+                ctx.fillRect(0, 0, canvas.width, canvas.height);
+                
+                // Couleur du texte
+                ctx.fillStyle = '#00ff00';
+                ctx.font = fontSize + 'px monospace';
+                
+                // Dessiner les caractères
+                for (let i = 0; i < drops.length; i++) {
+                    const text = charArray[Math.floor(Math.random() * charArray.length)];
+                    ctx.fillText(text, i * fontSize, drops[i] * fontSize);
+                    
+                    // Réinitialiser la goutte en haut de l'écran
+                    if (drops[i] * fontSize > canvas.height && Math.random() > 0.975) {
+                        drops[i] = 0;
+                    }
+                    
+                    drops[i]++;
+                }
+            }
+            
+            // Redimensionner le canvas si la fenêtre change de taille
+            window.addEventListener('resize', function() {
+                canvas.width = window.innerWidth;
+                canvas.height = window.innerHeight;
+            });
+            
+            // Lancer l'animation
+            setInterval(draw, 33);
+        }
+
+        // EFFET DE TEXTE TAPÉ
+        function initTypedEffect() {
+            const options = {
+                strings: [
+                    "> Initialisation du protocole d'anniversaire...",
+                    "> Compilation des messages d'amitié...",
+                    "> Chargement des animations...",
+                    "> Système prêt à célébrer !"
+                ],
+                typeSpeed: 50,
+                backSpeed: 30,
+                backDelay: 1000,
+                startDelay: 500,
+                loop: false,
+                showCursor: true,
+                cursorChar: "|",
+                onComplete: function() {
+                    // Quand la console a fini de s'afficher
+                    onConsoleFinished();
+                }
+            };
+            
+            typedInstance = new Typed('#typed-text', options);
+        }
+
+        // QUAND LA CONSOLE A FINI DE CHARGER
+        function onConsoleFinished() {
+            consoleFinished = true;
+            
+            // Masquer l'indicateur de chargement
+            gsap.to('#loading-indicator', {
+                duration: 0.5,
+                opacity: 0,
+                onComplete: function() {
+                    document.getElementById('loading-indicator').style.display = 'none';
+                }
+            });
+            
+            // Afficher le bouton avec une animation
+            const nextBtn = document.getElementById('next-btn');
+            const counter = document.getElementById('counter');
+            
+            gsap.to(nextBtn, {
+                duration: 0.8,
+                opacity: 1,
+                y: 0,
+                ease: "back.out(1.7)",
+                onComplete: function() {
+                    nextBtn.classList.add('visible');
+                    // Initialiser le bouton après l'avoir rendu visible
+                    initNextButton();
+                }
+            });
+            
+            // Afficher le compteur
+            gsap.to(counter, {
+                duration: 0.8,
+                opacity: 1,
+                y: 0,
+                delay: 0.3,
+                onComplete: function() {
+                    counter.classList.add('visible');
+                }
+            });
+            
+            // Mettre à jour le message initial
+            document.getElementById('current-message').textContent = "Prêt à recevoir tes messages d'anniversaire ? Clique sur le bouton !";
+            
+            // Petit effet de confettis pour célébrer le chargement
+            launchMiniConfetti();
+            // Créer des sprinkles sur le gâteau affiché et animer l'entrée du gâteau
+            if (typeof createSprinkles === 'function') createSprinkles();
+            if (typeof animateCakeEntrance === 'function') animateCakeEntrance();
+            if (typeof startFlameFlicker === 'function') startFlameFlicker();
+            if (typeof enableCakeInteraction === 'function') enableCakeInteraction();
+        }
+
+        // BOUTON SUIVANT
+        function initNextButton() {
+            const nextBtn = document.getElementById('next-btn');
+            const messageEl = document.getElementById('current-message');
+            const counterEl = document.getElementById('counter');
+            let currentMessageIndex = 0;
+            
+            nextBtn.addEventListener('click', function() {
+                // Animation de sortie du message actuel
+                gsap.to(messageEl, {duration: 0.3, opacity: 0, y: -20, ease: "power1.in", onComplete: function() {
+                    // Passer au message suivant
+                    currentMessageIndex++;
+                    
+                    if (currentMessageIndex < messages.length) {
+                        messageEl.textContent = messages[currentMessageIndex];
+                        counterEl.textContent = `Message ${currentMessageIndex + 1}/${messages.length}`;
+                        
+                        // Animation d'entrée du nouveau message
+                        gsap.fromTo(messageEl, 
+                            {opacity: 0, y: 20}, 
+                            {duration: 0.5, opacity: 1, y: 0, ease: "power2.out"}
+                        );
+                        
+                        // Lancer des confettis pour les messages
+                        if (currentMessageIndex > 0 && currentMessageIndex < messages.length - 1) {
+                            launchMiniConfetti();
+                        }
+                        
+                        // Animation du bouton
+                        gsap.fromTo(nextBtn, 
+                            {scale: 0.9}, 
+                            {duration: 0.3, scale: 1, ease: "back.out(1.7)"}
+                        );
+                        
+                        // Changer le texte du bouton pour le dernier message
+                        if (currentMessageIndex === messages.length - 2) {
+                            nextBtn.textContent = "Voir le message final";
+                        } else if (currentMessageIndex === messages.length - 1) {
+                            nextBtn.textContent = "Recommencer";
+                            launchConfetti(); // Grand final avec confettis
+                        }
+                    } else {
+                        // Recommencer depuis le début
+                        currentMessageIndex = 0;
+                        messageEl.textContent = messages[currentMessageIndex];
+                        counterEl.textContent = `Message ${currentMessageIndex + 1}/${messages.length}`;
+                        nextBtn.textContent =
